@@ -1,0 +1,19 @@
+# Automatic HTTPS for the production Compose overlay.
+#
+# Set BRIEF_DOMAIN in .env to the public hostname (for example
+# brief.example.com). Caddy obtains and renews a Let's Encrypt certificate,
+# redirects HTTP to HTTPS and proxies to the internal gateway.
+#
+# For a local staging rehearsal, set BRIEF_DOMAIN=localhost. Caddy then uses its
+# internal CA and serves https://localhost (the browser will warn until you
+# trust the CA).
+
+{$BRIEF_DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy gateway:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

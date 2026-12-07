@@ -1,0 +1,58 @@
+groups:
+  - name: brief-availability
+    rules:
+      - alert: BriefServiceDown
+        expr: up{job="brief-services"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is not responding to scrapes"
+          description: "A Brief service has been unreachable for more than two minutes."
+
+      - alert: BriefHighErrorRate
+        expr: sum by (service) (rate(brief_http_errors_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} is returning server errors"
+          description: "5xx rate is above 0.1 requests/second for five minutes."
+
+      - alert: BriefHighLatency
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(brief_http_request_duration_seconds_bucket[5m]))) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} p95 latency is elevated"
+          description: "p95 request latency has exceeded 1.5 seconds for ten minutes."
+
+  - name: brief-reliability
+    rules:
+      - alert: BriefOutboxBacklog
+        expr: brief_outbox_pending_events > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} outbox backlog is growing"
+          description: "More than 100 domain events have been waiting for publication for ten minutes."
+
+      - alert: BriefEventFailures
+        expr: increase(brief_event_failures_total[10m]) > 5
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} is failing to handle events"
+          description: "More than five event failures in the last ten minutes."
+
+      - alert: BriefModerationBacklog
+        expr: brief_moderation_pending_reports > 50
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Moderation queue is backing up"
+          description: "More than 50 reports have been pending for thirty minutes."

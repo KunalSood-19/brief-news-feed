@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: brief-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: development
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_TOKEN
+        generateValue: true
+      - key: CURSOR_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://brief-frontend.vercel.app
+      - key: PUBLIC_BASE_URL
+        value: https://brief-backend.onrender.com

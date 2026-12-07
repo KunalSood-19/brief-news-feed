@@ -1,0 +1,48 @@
+# Alertmanager routes Prometheus alerts. The default receiver intentionally has
+# no pager attached: the alert is visible in the Alertmanager UI at :9093 and in
+# Prometheus, but no one is notified until you configure a real integration.
+#
+# Add one of the receivers below and point `route.receiver` at it.
+#
+# Email:
+#   global:
+#     smtp_smarthost: "smtp.example.com:587"
+#     smtp_from: "brief-alerts@example.com"
+#     smtp_auth_username: "brief-alerts@example.com"
+#     smtp_auth_password_file: "/run/secrets/smtp_password"
+#     smtp_require_tls: true
+#   receivers:
+#     - name: oncall
+#       email_configs:
+#         - to: "oncall@example.com"
+#
+# Slack:
+#   receivers:
+#     - name: oncall
+#       slack_configs:
+#         - api_url_file: "/run/secrets/slack_webhook"
+#           channel: "#brief-alerts"
+#           send_resolved: true
+#
+# PagerDuty:
+#   receivers:
+#     - name: oncall
+#       pagerduty_configs:
+#         - routing_key_file: "/run/secrets/pagerduty_key"
+#
+# Webhook (any receiver that accepts the Alertmanager payload):
+#   receivers:
+#     - name: oncall
+#       webhook_configs:
+#         - url: "https://alerts.example.com/hooks/brief"
+#           send_resolved: true
+
+route:
+  receiver: default
+  group_by: ["alertname", "service"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: default

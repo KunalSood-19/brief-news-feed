@@ -1,0 +1,21 @@
+# Keep the Docker build context small and free of local state.
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+.local/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.egg-info/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+docs/
+README.md

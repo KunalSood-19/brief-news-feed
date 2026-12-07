@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /srv
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl nginx gettext-base \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY shared/python /opt/brief-common
+RUN pip install /opt/brief-common
+
+COPY services/media-service/requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt && rm -f /tmp/requirements.txt
+
+COPY services /srv/services
+COPY deploy/render-nginx.conf /etc/nginx/render-nginx.conf.template
+COPY deploy/render-start.sh /srv/render-start.sh
+
+RUN sed -i 's/\r$//' /srv/render-start.sh && chmod +x /srv/render-start.sh
+
+EXPOSE 10000
+CMD ["/srv/render-start.sh"]

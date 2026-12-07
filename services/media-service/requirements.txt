@@ -1,0 +1,17 @@
+﻿fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+sqlalchemy>=2.0.36,<2.1
+pymysql>=1.1,<2.0
+alembic>=1.14,<2.0
+pydantic[email]>=2.9,<3.0
+pydantic-settings>=2.6,<3.0
+pyjwt>=2.9,<3.0
+argon2-cffi>=23.1,<26.0
+httpx>=0.27,<1.0
+redis>=5.0,<7.0
+pika>=1.3,<2.0
+prometheus-client>=0.21,<1.0
+python-multipart>=0.0.12
+
+pillow>=10,<12
+boto3>=1.35,<2

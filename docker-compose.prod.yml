@@ -1,0 +1,55 @@
+# Production edge overlay.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Requires Docker Compose v2.24+ for `!reset` / `!override`. Expectations:
+#   * .env has ENVIRONMENT=production, PUBLIC_BASE_URL=https://<domain>,
+#     CORS_ORIGINS=https://<domain>, real secrets, and SMTP settings.
+#   * BRIEF_DOMAIN is the public hostname.
+#   * DNS for BRIEF_DOMAIN points at this host and ports 80/443 are reachable.
+#
+# Caddy terminates TLS and proxies to the internal gateway. Every infrastructure
+# port is bound to loopback; only 80/443 are public.
+
+services:
+  gateway:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      BRIEF_DOMAIN: ${BRIEF_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - gateway
+    networks: [brief]
+
+  mysql:
+    ports: !override ["127.0.0.1:3306:3306"]
+
+  rabbitmq:
+    ports: !override ["127.0.0.1:15672:15672"]
+
+  minio:
+    ports: !override ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+
+  prometheus:
+    ports: !override ["127.0.0.1:9090:9090"]
+
+  alertmanager:
+    ports: !override ["127.0.0.1:9093:9093"]
+
+  grafana:
+    ports: !override ["127.0.0.1:3000:3000"]
+
+volumes:
+  caddy-data:
+  caddy-config:
