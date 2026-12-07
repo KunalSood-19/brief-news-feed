@@ -2,8 +2,8 @@
 set -eu
 
 export PORT="${PORT:-10000}"
-DATA_DIR="${DATA_DIR:-/tmp/brief-data}"
-MEDIA_DIR="${MEDIA_DIR:-/tmp/brief-media}"
+export DATA_DIR="${DATA_DIR:-/tmp/brief-data}"
+export MEDIA_DIR="${MEDIA_DIR:-/tmp/brief-media}"
 mkdir -p "$DATA_DIR" "$MEDIA_DIR"
 
 export ENVIRONMENT="${ENVIRONMENT:-development}"
@@ -23,40 +23,38 @@ export JWT_SECRET="${JWT_SECRET:-$(python3 -c 'import secrets; print(secrets.tok
 export INTERNAL_TOKEN="${INTERNAL_TOKEN:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
 export CURSOR_SECRET="${CURSOR_SECRET:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
 
-export USER_SERVICE_URL="http://127.0.0.1:8002"
-export SOCIAL_GRAPH_SERVICE_URL="http://127.0.0.1:8003"
-export POST_SERVICE_URL="http://127.0.0.1:8004"
-export FEED_SERVICE_URL="http://127.0.0.1:8005"
-export INTERACTION_SERVICE_URL="http://127.0.0.1:8006"
-export MEDIA_SERVICE_URL="http://127.0.0.1:8007"
-export MODERATION_SERVICE_URL="http://127.0.0.1:8008"
+BASE_URL="http://127.0.0.1:${PORT}"
+export USER_SERVICE_URL="$BASE_URL"
+export SOCIAL_GRAPH_SERVICE_URL="$BASE_URL"
+export POST_SERVICE_URL="$BASE_URL"
+export FEED_SERVICE_URL="$BASE_URL"
+export INTERACTION_SERVICE_URL="$BASE_URL"
+export MEDIA_SERVICE_URL="$BASE_URL"
+export MODERATION_SERVICE_URL="$BASE_URL"
 
-start_service() {
+migrate_service() {
   svc="$1"
-  port="$2"
-  db_name="$3"
-  subscribers="$4"
-
+  db_name="$2"
   DATABASE_URL="sqlite:///${DATA_DIR}/${db_name}"
   export DATABASE_URL
-  export EVENT_SUBSCRIBERS="$subscribers"
-
   echo "Migrating ${svc}..."
   (cd "/srv/services/${svc}" && alembic upgrade head)
-
-  echo "Starting ${svc} on 127.0.0.1:${port}..."
-  (cd "/srv/services/${svc}" && uvicorn app.main:app --host 127.0.0.1 --port "$port" --proxy-headers --forwarded-allow-ips="*" --no-access-log) &
 }
 
-start_service "auth-service"         8001 "auth.db"         "http://127.0.0.1:8002/internal/events"
-start_service "user-service"         8002 "user.db"         ""
-start_service "social-graph-service" 8003 "social_graph.db" "http://127.0.0.1:8005/internal/events"
-start_service "post-service"         8004 "post.db"         "http://127.0.0.1:8005/internal/events,http://127.0.0.1:8006/internal/events,http://127.0.0.1:8008/internal/events"
-start_service "feed-service"         8005 "feed.db"         ""
-start_service "interaction-service"  8006 "interaction.db"  ""
-start_service "media-service"        8007 "media.db"        ""
-start_service "moderation-service"   8008 "moderation.db"   ""
+migrate_service "auth-service" "auth.db"
+migrate_service "user-service" "user.db"
+migrate_service "social-graph-service" "social_graph.db"
+migrate_service "post-service" "post.db"
+migrate_service "feed-service" "feed.db"
+migrate_service "interaction-service" "interaction.db"
+migrate_service "media-service" "media.db"
+migrate_service "moderation-service" "moderation.db"
 
-envsubst '${PORT}' < /etc/nginx/render-nginx.conf.template > /etc/nginx/nginx.conf
-echo "Starting NGINX gateway on port ${PORT}..."
-exec nginx -g "daemon off;"
+echo "Starting unified Brief ASGI server on 0.0.0.0:${PORT}..."
+cd /srv/deploy
+exec uvicorn render_app:app \
+  --host 0.0.0.0 \
+  --port "$PORT" \
+  --proxy-headers \
+  --forwarded-allow-ips="*" \
+  --no-access-log
