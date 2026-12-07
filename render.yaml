@@ -16,6 +16,6 @@ services:
       - key: CURSOR_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://brief-frontend.vercel.app
+        value: https://brief-news-feed.vercel.app
       - key: PUBLIC_BASE_URL
-        value: https://brief-backend.onrender.com
+        value: https://brief-backend-8vd6.onrender.com

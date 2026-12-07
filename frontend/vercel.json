@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://brief-backend.onrender.com/api/v1/:path*"
+      "destination": "https://brief-backend-8vd6.onrender.com/api/v1/:path*"
     },
     {
       "source": "/(.*)",
